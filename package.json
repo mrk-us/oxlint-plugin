@@ -1,0 +1,51 @@
+{
+  "name": "@mrk-us/oxlint-plugin",
+  "version": "0.1.0",
+  "description": "Custom Oxlint rules for mrk.us repositories",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrk-us/oxlint-plugin.git"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build ./src/index.ts --target=node --format=esm --packages=external --outfile=./dist/index.js && bunx tsc -p tsconfig.build.json && rm -rf dist/rules dist/shared dist/utils.d.ts",
+    "check": "ultracite check",
+    "fix": "ultracite fix",
+    "prepack": "bun run build",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "validate": "bun run check && bun run typecheck && bun test && bun run build"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "^1.96.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "@types/node": "^26.6.5",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.96.0",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.2"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.0.0"
+  },
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=22.0.0"
+  },
+  "packageManager": "bun@1.4.4"
+}
