@@ -75,7 +75,7 @@ const markerProblem = (
         .replaceAll(TEST_MARKER_REF_PATTERN, "")
     )
   ) {
-    return "Drop the PR or issue number; git history records it. Keep the reason.";
+    return "Drop the PR or issue number; git history records it.";
   }
 };
 
@@ -149,10 +149,10 @@ export default defineRule({
       }
       const last = comments.at(-1) ?? comments[0];
       if (restatesNextName(last.loc.end.line, lines)) {
-        return "Drop the comment; it only repeats the name below it. Say why, or say nothing.";
+        return "Drop the comment; it only repeats the name below it.";
       }
       if (lines.length > MAX_COMMENT_LINES && !LICENSE_PATTERN.test(text)) {
-        return `Cut this to ${MAX_COMMENT_LINES} lines or fewer: keep the constraint, drop the background.`;
+        return `Cut this to ${MAX_COMMENT_LINES} lines or fewer. Keep only a succinct explanation of a technique too obscure to read from the code.`;
       }
     };
 
