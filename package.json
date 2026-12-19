@@ -1,6 +1,6 @@
 {
   "name": "@mrk-us/oxlint-plugin",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Custom Oxlint rules for mrk.us repositories",
   "repository": {
     "type": "git",
