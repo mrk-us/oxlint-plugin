@@ -3,12 +3,13 @@ import type { ESTree } from "@oxlint/plugins";
 
 const TS_FILE_PATTERN = /\.[cm]?tsx?$/u;
 const DIRECTIVE_PATTERN =
-  /^\s*(?:(?:oxlint|eslint)-|@ts-|prettier-ignore|biome-ignore|c8 |istanbul |#(?:end)?region)/u;
+  /^\s*(?:(?:oxlint|eslint)-|@ts-|@effect-diagnostics|prettier-ignore|biome-ignore|c8 |istanbul |#(?:end)?region)/u;
 const DIVIDER_LINE_PATTERN = /^(?:[-=*#~_/+]{3}.*|.*[-=*#~_]{3})$/u;
 const TEST_STEP_PATTERN = /^(?:arrange|act|assert|given|when|then)\s*[:.]?$/iu;
 const TASK_MARKER_PATTERN = /\b(?:TODO|FIXME|XXX|HACK)\b/u;
 // `regression: #123` and `quarantine: #123` test markers exist to carry the number.
 const TEST_MARKER_REF_PATTERN = /(?:regression|quarantine):\s*#\d+/gu;
+const HAS_TEST_MARKER_REF_PATTERN = /(?:regression|quarantine):\s*#\d+/u;
 const TASK_LINK_PATTERN = /#\d+|https?:\/\//u;
 // `owner/repo#123` names an external tracker; a bare `#123` is our own history.
 const BARE_ISSUE_REF_PATTERN = /(?<![\w/&#-])#[1-9]\d{2,4}(?![\w-])/u;
@@ -19,6 +20,8 @@ const LICENSE_PATTERN =
   /^!|@license|\bcopyright\b|\bSPDX-License-Identifier\b/iu;
 const JSDOC_TYPE_PATTERN = /^@(?:param|returns?|type|typedef)\s+\{/u;
 const EMPTY_JSDOC_TAG_PATTERN = /^@(?:param(?:\s+\[?[\w$.]+\]?)?|returns?)$/u;
+const ALLOWED_TS_JSDOC_TAG_PATTERN =
+  /^@(?:alpha|beta|deprecated|experimental|internal|jsx\w*|public|vitest-environment)\b/u;
 const COMMENTED_CODE_PATTERN =
   /^(?:(?:(?:const|let|var)(?:(?: *[^\S ])+| )[\w${}[\], ]+=.*|import\s.+\sfrom\s+["'].+["']|(?:await\s+|return\s+)?[\w$.]+\(.*\)|[\w$.[\]]+\s*=.+);|(?:if|for|while|switch)\s*\(.*\)\s*\{|\}(?:\s*else\s*\{)?)$/u;
 const DECLARATION_PATTERN =
@@ -134,6 +137,8 @@ export default defineRule({
         return;
       }
       const isLine = comments[0].type === "Line";
+      const isJsDoc =
+        comments[0].type === "Block" && comments[0].value.startsWith("*");
       const marker = markerProblem(text, lines, isLine);
       if (marker !== undefined) {
         return marker;
@@ -143,6 +148,15 @@ export default defineRule({
       }
       if (lines.some((line) => EMPTY_JSDOC_TAG_PATTERN.test(line))) {
         return "Drop the JSDoc tag that has no description.";
+      }
+      if (
+        isTypeScript &&
+        isJsDoc &&
+        !LICENSE_PATTERN.test(text) &&
+        !HAS_TEST_MARKER_REF_PATTERN.test(text) &&
+        !lines.some((line) => ALLOWED_TS_JSDOC_TAG_PATTERN.test(line))
+      ) {
+        return "Drop the JSDoc comment; let the name and types speak. Use a short // comment only for a technique too obscure to read from the code.";
       }
       if (isLine && lines.every((line) => COMMENTED_CODE_PATTERN.test(line))) {
         return "Delete commented-out code; git keeps the history.";

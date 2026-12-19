@@ -65,6 +65,7 @@ describe(RULE_NAME, () => {
       `
         // oxlint-disable-next-line no-console -- reports to the terminal until #1234 adds a logger
         console.log("done");
+        // @effect-diagnostics nodeBuiltinImport:off -- reads local files before the runtime starts
         // @ts-expect-error the fixture passes a string until #1234 types it
         const count: number = "text";
         /* prettier-ignore -- the rows line up until #1234 */
@@ -242,14 +243,39 @@ describe(RULE_NAME, () => {
     );
 
     rule.valid(
-      "allows a described tag in TypeScript",
+      "allows @deprecated, @public, and @vitest-environment JSDoc tags in TypeScript",
+      `
+        /** @vitest-environment happy-dom */
+        /** @public */
+        export const publicValue = 1;
+        /** @deprecated Use loadV2 instead. */
+        export const load = (id: string) => id;
+      `
+    );
+
+    rule.invalid(
+      "reports prose JSDoc on TypeScript constants, interfaces, fields, and functions",
+      `
+        /** Changes must pause this long before the file is saved. */
+        const SAVE_QUIET_MS = 500;
+        export interface MergedDocument {
+          /** The whole document as one update. */
+          readonly state: () => Uint8Array;
+        }
+      `,
+      expectMessage(/Drop the JSDoc comment/u)
+    );
+
+    rule.invalid(
+      "reports @param and @returns prose JSDoc in TypeScript",
       `
         /**
          * @param id The record to load.
          * @returns The record, or undefined when it was deleted.
          */
         export const load = (id: string) => id;
-      `
+      `,
+      expectMessage(/Drop the JSDoc comment/u)
     );
 
     rule.invalid(
@@ -284,11 +310,6 @@ describe(RULE_NAME, () => {
          */
         export const load = (id: string) => id;
       `
-    );
-
-    rule.valid(
-      "allows @public alone, even above a name that holds the word",
-      `/** @public */\nexport const publicValue = 1;`
     );
   });
 
@@ -397,7 +418,7 @@ describe(RULE_NAME, () => {
     rule.invalid(
       "reports a five-line block comment",
       `
-        /**
+        /*
          * The server closes idle sockets after 30 seconds.
          * The client pings every 20 seconds to stay under that.
          * A missed ping reconnects once before it reports an error.
@@ -405,7 +426,8 @@ describe(RULE_NAME, () => {
          * The token expires after a day.
          */
         const pingMs = 20_000;
-      `
+      `,
+      expectMessage(/Cut this to 4 lines or fewer/u)
     );
 
     rule.valid(
